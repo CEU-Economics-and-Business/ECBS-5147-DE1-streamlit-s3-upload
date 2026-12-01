@@ -1,4 +1,4 @@
-# streamlit-s3-upload
+# ECBS-5147-DE1-streamlit-s3-upload
 
 Pick an S3 bucket, upload a file to it, and see the files in it.
 
