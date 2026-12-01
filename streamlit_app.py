@@ -6,7 +6,7 @@ import boto3
 import streamlit as st
 from botocore.exceptions import BotoCoreError, ClientError
 
-# Price per request in USD (S3 in eu-west-1: $0.005 per 1,000 PUT and LIST requests)
+# Price per request in USD, used for the cost estimate of each call (S3 in eu-west-1: $0.005 per 1,000 PUT and LIST requests)
 PRICES = {"list_buckets": 0.005 / 1000, "list_objects_v2": 0.005 / 1000, "put_object": 0.005 / 1000}
 
 
@@ -15,12 +15,12 @@ def call_aws(client, operation, **kwargs):
     start = time.perf_counter()
     response = getattr(client, operation)(**kwargs)
     st.session_state.setdefault("calls", []).append({
-        "Time": datetime.now(timezone.utc),
-        "Service": client.meta.service_model.service_name,
-        "Operation": operation,
-        "Request ID": response["ResponseMetadata"]["RequestId"],
-        "Latency (ms)": round((time.perf_counter() - start) * 1000),
-        "Est. cost (USD)": PRICES[operation],
+        "timestamp": datetime.now(timezone.utc),
+        "service": client.meta.service_model.service_name,
+        "operation": operation,
+        "request_id": response["ResponseMetadata"]["RequestId"],
+        "latency_ms": round((time.perf_counter() - start) * 1000),
+        "est_cost_usd": PRICES[operation],
     })
     return response
 
@@ -33,11 +33,11 @@ def under_the_hood():
             calls,
             hide_index=True,
             column_config={
-                "Time": st.column_config.DatetimeColumn(format="HH:mm:ss"),
-                "Est. cost (USD)": st.column_config.NumberColumn(format="$%.6f"),
+                "timestamp": st.column_config.DatetimeColumn(format="HH:mm:ss"),
+                "est_cost_usd": st.column_config.NumberColumn(format="$%.6f"),
             },
         )
-        st.caption(f"Estimated total: ${sum(call['Est. cost (USD)'] for call in calls):.6f}")
+        st.caption(f"Estimated total: ${sum(call['est_cost_usd'] for call in calls):.6f}")
 
 
 st.set_page_config(page_title="Upload to S3", page_icon="📤")
