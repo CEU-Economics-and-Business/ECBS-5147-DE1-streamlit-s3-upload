@@ -9,12 +9,15 @@ from botocore.exceptions import BotoCoreError, ClientError
 # Price per request in USD, used for the cost estimate of each call (S3 in eu-west-1: $0.005 per 1,000 PUT and LIST requests)
 PRICES = {"list_buckets": 0.005 / 1000, "list_objects_v2": 0.005 / 1000, "put_object": 0.005 / 1000}
 
+# Every AWS call made while drawing the page, for the "Under the hood" panel
+calls = []
+
 
 def call_aws(client, operation, **kwargs):
     """Call AWS and log the call for the "Under the hood" panel."""
     start = time.perf_counter()
     response = getattr(client, operation)(**kwargs)
-    st.session_state.setdefault("calls", []).append({
+    calls.append({
         "timestamp": datetime.now(timezone.utc),
         "service": client.meta.service_model.service_name,
         "operation": operation,
@@ -26,8 +29,7 @@ def call_aws(client, operation, **kwargs):
 
 
 def under_the_hood():
-    """Show every AWS call made in this session."""
-    calls = st.session_state.get("calls", [])
+    """Show every AWS call made while drawing the page."""
     with st.expander(f"Under the hood: {len(calls)} AWS calls"):
         st.dataframe(
             calls,
@@ -50,16 +52,10 @@ if missing:
     st.error(f"Missing environment variables: {', '.join(missing)}")
     st.stop()
 
-# Log in with the username and password from the environment variables.
-# The login box collapses once the credentials are correct.
-logged_in = (
-    st.session_state.get("username") == os.environ["APP_USERNAME"]
-    and st.session_state.get("password") == os.environ["APP_PASSWORD"]
-)
-with st.expander("Logged in" if logged_in else "Log in", expanded=not logged_in):
-    st.text_input("Username", key="username")
-    st.text_input("Password", type="password", key="password")
-if not logged_in:
+# Log in with the username and password from the environment variables
+username = st.text_input("Username")
+password = st.text_input("Password", type="password")
+if username != os.environ["APP_USERNAME"] or password != os.environ["APP_PASSWORD"]:
     st.stop()
 
 # boto3 reads AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_DEFAULT_REGION from the environment
